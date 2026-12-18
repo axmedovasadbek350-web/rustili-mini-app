@@ -1,0 +1,1517 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>RusTili Mini — Telegram Mini App</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        :root {
+            --bg-canvas: #0b1120;
+            --bg-elevated: #111a2e;
+            --bg-card: #16223b;
+            --bg-card-hover: #1c2b4a;
+            --bg-input: #0d1526;
+            --border-hairline: rgba(148, 163, 184, 0.14);
+            --border-accent: rgba(16, 185, 129, 0.36);
+            --border-amber: rgba(245, 158, 11, 0.36);
+            --text-main: #f1f5f9;
+            --text-sub: #94a3b8;
+            --text-dim: #64748b;
+            --emerald: #10b981;
+            --emerald-soft: rgba(16, 185, 129, 0.14);
+            --amber: #f59e0b;
+            --amber-soft: rgba(245, 158, 11, 0.14);
+            --rose: #f43f5e;
+            --rose-soft: rgba(244, 63, 94, 0.14);
+            --sky: #38bdf8;
+            --radius-xl: 22px;
+            --radius-lg: 18px;
+            --radius-md: 14px;
+            --radius-sm: 10px;
+            --shadow-soft: 0 12px 28px -12px rgba(2, 6, 23, 0.75);
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            min-height: 100%;
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg-canvas);
+            color: var(--text-main);
+            line-height: 1.48;
+            overflow-x: hidden;
+        }
+
+        body {
+            background-image:
+                radial-gradient(circle at 14% 5%, rgba(16, 185, 129, 0.13), transparent 42%),
+                radial-gradient(circle at 86% 10%, rgba(245, 158, 11, 0.11), transparent 40%);
+            padding-top: env(safe-area-inset-top, 0px);
+            padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+        }
+
+        button, input, select {
+            font-family: inherit;
+            color: inherit;
+        }
+
+        button {
+            border: none;
+            background: transparent;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .view-enter {
+            animation: viewFadeIn 0.2s ease-out;
+        }
+
+        @keyframes viewFadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 720px;
+            margin: 0 auto;
+            padding: 12px 14px 20px;
+        }
+
+        .top-header {
+            position: sticky;
+            top: calc(8px + env(safe-area-inset-top, 0px));
+            z-index: 35;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 9px 12px;
+            border-radius: var(--radius-xl);
+            background: rgba(17, 26, 46, 0.92);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid var(--border-hairline);
+            box-shadow: var(--shadow-soft);
+            margin-bottom: 14px;
+        }
+
+        .brand-group {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            min-width: 0;
+        }
+
+        .brand-mark {
+            width: 36px;
+            height: 36px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, var(--emerald), #0d9488);
+            color: #052017;
+            font-weight: 900;
+            font-size: 14px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .brand-name {
+            font-size: 14px;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+
+        .tg-status {
+            font-size: 10px;
+            font-weight: 700;
+            color: var(--emerald);
+            display: block;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .user-pill-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            height: 36px;
+            padding: 0 11px 0 5px;
+            border-radius: 12px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-hairline);
+            flex-shrink: 0;
+        }
+
+        .user-avatar {
+            width: 26px;
+            height: 26px;
+            border-radius: 9px;
+            background: linear-gradient(135deg, var(--amber), #ea580c);
+            color: #190e02;
+            font-size: 12px;
+            font-weight: 900;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+
+        .user-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .user-meta {
+            text-align: left;
+            line-height: 1.1;
+        }
+
+        .user-name {
+            font-size: 11px;
+            font-weight: 800;
+            display: block;
+            max-width: 86px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .user-xp {
+            font-size: 10px;
+            font-weight: 700;
+            color: var(--amber);
+            display: block;
+        }
+
+        .hero-strip {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 14px;
+            padding: 14px 16px;
+            border-radius: var(--radius-xl);
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.14), rgba(17, 26, 46, 0.96));
+            border: 1px solid var(--border-accent);
+        }
+
+        .hero-heading {
+            font-size: 18px;
+            font-weight: 900;
+        }
+
+        .hero-caption {
+            font-size: 12px;
+            color: var(--text-sub);
+            margin-top: 2px;
+        }
+
+        .stat-chip {
+            padding: 6px 11px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 800;
+            background: var(--amber-soft);
+            color: var(--amber);
+            border: 1px solid var(--border-amber);
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .panel-card {
+            background: var(--bg-elevated);
+            border: 1px solid var(--border-hairline);
+            border-radius: var(--radius-xl);
+            padding: 16px;
+            box-shadow: var(--shadow-soft);
+        }
+
+        .grid-2x2 {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .tile-2x2 {
+            padding: 18px 14px;
+            border-radius: var(--radius-lg);
+            background: var(--bg-card);
+            border: 1px solid var(--border-hairline);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            gap: 8px;
+            min-height: 132px;
+            transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease;
+        }
+
+        .tile-2x2:hover {
+            background: var(--bg-card-hover);
+            border-color: var(--border-accent);
+            transform: translateY(-2px);
+        }
+
+        .tile-2x2:active {
+            transform: scale(0.97);
+        }
+
+        .tile-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 14px;
+            background: var(--emerald-soft);
+            color: var(--emerald);
+            font-size: 22px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .tile-icon.amber {
+            background: var(--amber-soft);
+            color: var(--amber);
+        }
+
+        .tile-icon.sky {
+            background: rgba(56, 189, 248, 0.14);
+            color: var(--sky);
+        }
+
+        .tile-icon.rose {
+            background: var(--rose-soft);
+            color: var(--rose);
+        }
+
+        .tile-label {
+            font-size: 14px;
+            font-weight: 800;
+        }
+
+        .tile-hint {
+            font-size: 11px;
+            color: var(--text-sub);
+            font-weight: 600;
+        }
+
+        .sec-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .sec-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .icon-back-btn {
+            width: 38px;
+            height: 38px;
+            border-radius: 12px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-hairline);
+            font-size: 16px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .sec-title {
+            font-size: 17px;
+            font-weight: 900;
+        }
+
+        .sec-sub {
+            font-size: 11px;
+            color: var(--text-sub);
+        }
+
+        .input-field, .select-field {
+            width: 100%;
+            height: 40px;
+            border-radius: var(--radius-md);
+            background: var(--bg-input);
+            border: 1px solid var(--border-hairline);
+            padding: 0 12px;
+            font-size: 13px;
+            outline: none;
+        }
+
+        .input-field:focus, .select-field:focus {
+            border-color: var(--emerald);
+        }
+
+        .select-field option {
+            background: var(--bg-elevated);
+            color: var(--text-main);
+        }
+
+        .btn-emerald {
+            height: 40px;
+            padding: 0 15px;
+            border-radius: var(--radius-md);
+            background: var(--emerald);
+            color: #052017;
+            font-size: 12px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .btn-amber {
+            height: 40px;
+            padding: 0 15px;
+            border-radius: var(--radius-md);
+            background: var(--amber);
+            color: #1b1102;
+            font-size: 12px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .btn-ghost {
+            height: 34px;
+            padding: 0 11px;
+            border-radius: var(--radius-sm);
+            background: var(--bg-card);
+            border: 1px solid var(--border-hairline);
+            font-size: 11px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .lesson-row-card {
+            width: 100%;
+            padding: 13px 14px;
+            border-radius: var(--radius-lg);
+            background: var(--bg-elevated);
+            border: 1px solid var(--border-hairline);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-align: left;
+            margin-bottom: 9px;
+        }
+
+        .lesson-row-card.open-card:hover {
+            background: var(--bg-card);
+            border-color: var(--border-accent);
+        }
+
+        .lesson-row-card.done-card {
+            border-color: rgba(16, 185, 129, 0.45);
+            background: rgba(16, 185, 129, 0.06);
+        }
+
+        .lesson-row-card.locked-card {
+            opacity: 0.52;
+        }
+
+        .lesson-num-badge {
+            width: 38px;
+            height: 38px;
+            border-radius: 12px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-hairline);
+            font-size: 13px;
+            font-weight: 900;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .example-row {
+            padding: 12px;
+            border-radius: var(--radius-md);
+            background: var(--bg-input);
+            border: 1px solid var(--border-hairline);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+
+        .ru-line {
+            font-size: 15px;
+            font-weight: 800;
+        }
+
+        .tr-line {
+            font-size: 11px;
+            color: var(--emerald);
+            font-weight: 700;
+        }
+
+        .uz-line {
+            font-size: 12px;
+            color: var(--text-sub);
+            margin-top: 2px;
+        }
+
+        .option-btn {
+            width: 100%;
+            padding: 11px 13px;
+            border-radius: var(--radius-md);
+            background: var(--bg-card);
+            border: 1px solid var(--border-hairline);
+            text-align: left;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .option-btn.right {
+            background: var(--emerald-soft);
+            border-color: var(--emerald);
+            color: #6ee7b7;
+        }
+
+        .option-btn.wrong {
+            background: var(--rose-soft);
+            border-color: var(--rose);
+            color: #fda4af;
+        }
+
+        .bottom-tabs-wrap {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            z-index: 40;
+            padding: 8px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+            background: rgba(11, 17, 32, 0.94);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-top: 1px solid var(--border-hairline);
+        }
+
+        .bottom-tabs {
+            max-width: 720px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 8px;
+        }
+
+        .tab-btn {
+            padding: 8px 4px;
+            border-radius: var(--radius-md);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2px;
+            font-size: 10px;
+            font-weight: 800;
+            color: var(--text-sub);
+        }
+
+        .tab-btn.active {
+            background: var(--emerald-soft);
+            color: var(--emerald);
+        }
+
+        .tab-btn.admin-tab.active {
+            background: var(--rose-soft);
+            color: #fda4af;
+        }
+
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 60;
+            background: rgba(2, 6, 23, 0.76);
+            backdrop-filter: blur(6px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 14px;
+        }
+
+        .modal-box {
+            width: 100%;
+            max-width: 480px;
+            max-height: 86vh;
+            overflow-y: auto;
+            border-radius: var(--radius-xl);
+            background: var(--bg-elevated);
+            border: 1px solid var(--border-hairline);
+            padding: 18px;
+            box-shadow: var(--shadow-soft);
+        }
+
+        .toast-banner {
+            position: fixed;
+            top: calc(66px + env(safe-area-inset-top, 0px));
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 70;
+            padding: 9px 16px;
+            border-radius: 999px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-accent);
+            font-size: 12px;
+            font-weight: 800;
+            box-shadow: var(--shadow-soft);
+            max-width: 92vw;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .toast-banner.err {
+            border-color: var(--rose);
+            color: #fda4af;
+        }
+    </style>
+</head>
+<body>
+    <div id="toast" class="toast-banner hidden" role="status" aria-live="polite"></div>
+
+    <div class="app-container">
+        <!-- TOP BAR -->
+        <header class="top-header">
+            <div class="brand-group">
+                <button type="button" class="brand-mark" onclick="goToTab('home')">Рт</button>
+                <div>
+                    <div class="brand-name">RusTili Mini</div>
+                    <span id="tg-status-badge" class="tg-status">Telegram Mini App</span>
+                </div>
+            </div>
+
+            <button type="button" class="user-pill-btn" onclick="openProfileModal()">
+                <span id="header-avatar" class="user-avatar">T</span>
+                <span class="user-meta">
+                    <span id="header-name" class="user-name">Talaba</span>
+                    <span id="header-xp" class="user-xp">0 XP</span>
+                </span>
+            </button>
+        </header>
+
+        <!-- HOME (2x2 BIG TILES) -->
+        <section id="view-home" class="view-enter">
+            <div class="hero-strip">
+                <div>
+                    <h1 id="home-welcome" class="hero-heading">Xush kelibsiz, Talaba!</h1>
+                    <p class="hero-caption">Rus tilini darslar, lug'at, fe'llar va padejlar orqali o'rganing</p>
+                </div>
+                <span id="home-progress-chip" class="stat-chip">0/365 dars</span>
+            </div>
+
+            <div class="panel-card">
+                <div class="grid-2x2">
+                    <button type="button" class="tile-2x2" onclick="goToTab('lessons')">
+                        <span class="tile-icon">📚</span>
+                        <span class="tile-label">Darslar</span>
+                        <span id="home-lessons-hint" class="tile-hint">1–3 dars tayyor • 365 kun</span>
+                    </button>
+
+                    <button type="button" class="tile-2x2" onclick="goToTab('vocab')">
+                        <span class="tile-icon amber">📖</span>
+                        <span class="tile-label">Lug'at</span>
+                        <span id="home-vocab-hint" class="tile-hint">So'zlar &amp; ru-RU ovoz</span>
+                    </button>
+
+                    <button type="button" class="tile-2x2" onclick="goToTab('verbs')">
+                        <span class="tile-icon sky">⚡</span>
+                        <span class="tile-label">Fe'llar</span>
+                        <span class="tile-hint">Tuslanish va zamonlar</span>
+                    </button>
+
+                    <button type="button" class="tile-2x2" onclick="goToTab('cases')">
+                        <span class="tile-icon rose">🧩</span>
+                        <span class="tile-label">Padejlar</span>
+                        <span class="tile-hint">6 ta kelishik va misollar</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- LESSONS LIST (365 DAYS + SEQUENTIAL UNLOCK) -->
+        <section id="view-lessons" class="view-enter hidden">
+            <div class="sec-header">
+                <div class="sec-left">
+                    <button type="button" class="icon-back-btn" onclick="goToTab('home')">←</button>
+                    <div>
+                        <h2 class="sec-title">Darslar</h2>
+                        <p class="sec-sub">1–3 dars batafsil; keyingi dars avvalgisini yakunlaganda ochiladi</p>
+                    </div>
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-bottom: 12px;">
+                <input
+                    id="lesson-search"
+                    type="text"
+                    class="input-field"
+                    placeholder="Dars raqami yoki nomi (1, 2, 3...)"
+                    oninput="renderLessonsView()"
+                />
+                <select id="lesson-filter" class="select-field" style="width: auto;" onchange="renderLessonsView()">
+                    <option value="first10">1–10 dars</option>
+                    <option value="1-30">1–30 kun</option>
+                    <option value="31-90">31–90 kun</option>
+                    <option value="91-180">91–180 kun</option>
+                    <option value="181-365">181–365 kun</option>
+                    <option value="all365">Barcha 365</option>
+                </select>
+            </div>
+
+            <div id="lessons-container"></div>
+        </section>
+
+        <!-- LESSON DETAIL -->
+        <section id="view-lesson-detail" class="view-enter hidden">
+            <div class="sec-header">
+                <div class="sec-left">
+                    <button type="button" class="icon-back-btn" onclick="goToTab('lessons')">←</button>
+                    <div>
+                        <h2 id="detail-title" class="sec-title">Dars</h2>
+                        <p id="detail-meta" class="sec-sub">Tushuntirish va tekshiruv</p>
+                    </div>
+                </div>
+            </div>
+            <div id="lesson-detail-body" class="panel-card"></div>
+        </section>
+
+        <!-- VOCAB -->
+        <section id="view-vocab" class="view-enter hidden">
+            <div class="sec-header">
+                <div class="sec-left">
+                    <button type="button" class="icon-back-btn" onclick="goToTab('home')">←</button>
+                    <div>
+                        <h2 class="sec-title">Lug'at</h2>
+                        <p class="sec-sub">O'zbekcha tarjima va ru-RU ovozli talaffuz</p>
+                    </div>
+                </div>
+            </div>
+            <input id="vocab-search" type="text" class="input-field" placeholder="So'z qidiring..." oninput="renderVocabView()" style="margin-bottom: 12px;" />
+            <div id="vocab-container"></div>
+        </section>
+
+        <!-- VERBS -->
+        <section id="view-verbs" class="view-enter hidden">
+            <div class="sec-header">
+                <div class="sec-left">
+                    <button type="button" class="icon-back-btn" onclick="goToTab('home')">←</button>
+                    <div>
+                        <h2 class="sec-title">Fe'llar</h2>
+                        <p class="sec-sub">Shaxslar bo'yicha tuslanish va zamonlar</p>
+                    </div>
+                </div>
+            </div>
+            <div id="verbs-container"></div>
+        </section>
+
+        <!-- CASES -->
+        <section id="view-cases" class="view-enter hidden">
+            <div class="sec-header">
+                <div class="sec-left">
+                    <button type="button" class="icon-back-btn" onclick="goToTab('home')">←</button>
+                    <div>
+                        <h2 class="sec-title">Padejlar (6 ta kelishik)</h2>
+                        <p class="sec-sub">Savollar, qoidalar va misollar</p>
+                    </div>
+                </div>
+            </div>
+            <div id="cases-container"></div>
+        </section>
+
+        <!-- GAMES (2x2) -->
+        <section id="view-games" class="view-enter hidden">
+            <div class="sec-header">
+                <div class="sec-left">
+                    <button type="button" class="icon-back-btn" onclick="goToTab('home')">←</button>
+                    <div>
+                        <h2 class="sec-title">O'yinlar</h2>
+                        <p class="sec-sub">2×2 mini-o'yinlar</p>
+                    </div>
+                </div>
+            </div>
+
+            <div id="games-hub" class="panel-card">
+                <div class="grid-2x2">
+                    <button type="button" class="tile-2x2" onclick="startQuizGame()">
+                        <span class="tile-icon">🎯</span>
+                        <span class="tile-label">Tezkor Test</span>
+                        <span class="tile-hint">Tarjimani toping (+10 XP)</span>
+                    </button>
+
+                    <button type="button" class="tile-2x2" onclick="startMatchGame()">
+                        <span class="tile-icon amber">🃏</span>
+                        <span class="tile-label">Juftlikni Top</span>
+                        <span class="tile-hint">Ruscha — o'zbekcha juftlar</span>
+                    </button>
+
+                    <button type="button" class="tile-2x2" onclick="startBuilderGame()">
+                        <span class="tile-icon sky">🧱</span>
+                        <span class="tile-label">Gap Tuzish</span>
+                        <span class="tile-hint">So'zlarni tartiblang</span>
+                    </button>
+
+                    <button type="button" class="tile-2x2" onclick="startAnalyzerGame()">
+                        <span class="tile-icon rose">🔎</span>
+                        <span class="tile-label">So'z Analizatori</span>
+                        <span class="tile-hint">Rod va padej shakllari</span>
+                    </button>
+                </div>
+            </div>
+
+            <div id="game-stage-wrap" class="hidden">
+                <div style="margin-bottom: 10px;">
+                    <button type="button" class="btn-ghost" onclick="exitGameStage()">← O'yinlar (2×2) menyusiga</button>
+                </div>
+                <div id="game-stage-card" class="panel-card"></div>
+            </div>
+        </section>
+
+        <!-- ADMIN PANEL (2x2 + PIN 7777) -->
+        <section id="view-admin" class="view-enter hidden">
+            <div id="admin-gate" class="panel-card" style="max-width: 390px; margin: 16px auto; text-align: center;">
+                <div style="font-size: 36px; margin-bottom: 8px;">🔐</div>
+                <h2 class="sec-title">Admin Panel</h2>
+                <p class="sec-sub" style="margin: 4px 0 14px;">PIN kodni kiriting (standart: 7777)</p>
+                <form onsubmit="handleAdminPin(event)" style="display: grid; gap: 10px;">
+                    <input
+                        id="admin-pin-input"
+                        type="password"
+                        inputmode="numeric"
+                        class="input-field"
+                        placeholder="PIN kod"
+                        style="text-align: center; letter-spacing: 3px; font-weight: 800;"
+                        required
+                    />
+                    <button type="submit" class="btn-amber">Kirish</button>
+                </form>
+            </div>
+
+            <div id="admin-panel-body" class="hidden">
+                <div class="sec-header">
+                    <div class="sec-left">
+                        <div class="brand-mark" style="background: var(--rose); color: #fff;">🛡️</div>
+                        <div>
+                            <h2 class="sec-title">Admin Panel</h2>
+                            <p class="sec-sub">2×2 boshqaruv</p>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-ghost" onclick="lockAdmin()">🔒 Chiqish</button>
+                </div>
+
+                <div id="admin-2x2" class="panel-card">
+                    <div class="grid-2x2">
+                        <button type="button" class="tile-2x2" onclick="openAdminSection('lessons')">
+                            <span class="tile-icon">🔓</span>
+                            <span class="tile-label">Darslar Qulfi</span>
+                            <span class="tile-hint">Darslarni ochish / yopish</span>
+                        </button>
+
+                        <button type="button" class="tile-2x2" onclick="openAdminSection('vocab')">
+                            <span class="tile-icon amber">➕</span>
+                            <span class="tile-label">So'z Qo'shish</span>
+                            <span class="tile-hint">Lug'atga yangi so'z</span>
+                        </button>
+
+                        <button type="button" class="tile-2x2" onclick="openAdminSection('students')">
+                            <span class="tile-icon sky">👥</span>
+                            <span class="tile-label">O'quvchilar</span>
+                            <span class="tile-hint">Natijalar va XP</span>
+                        </button>
+
+                        <button type="button" class="tile-2x2" onclick="openAdminSection('pin')">
+                            <span class="tile-icon rose">🔑</span>
+                            <span class="tile-label">PIN Kod</span>
+                            <span class="tile-hint">Admin parolini o'zgartirish</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="admin-subview" class="hidden">
+                    <div style="margin-bottom: 10px;">
+                        <button type="button" class="btn-ghost" onclick="backToAdminMenu()">← Admin 2×2 menyusiga</button>
+                    </div>
+                    <div id="admin-subview-card" class="panel-card"></div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- BOTTOM TAB BAR -->
+    <nav class="bottom-tabs-wrap" aria-label="Asosiy menyu">
+        <div class="bottom-tabs">
+            <button id="nav-home" type="button" class="tab-btn active" onclick="goToTab('home')">
+                <span>🏠</span>
+                <span>Asosiy</span>
+            </button>
+            <button id="nav-games" type="button" class="tab-btn" onclick="goToTab('games')">
+                <span>🎮</span>
+                <span>O'yinlar</span>
+            </button>
+            <button id="nav-admin" type="button" class="tab-btn admin-tab" onclick="goToTab('admin')">
+                <span>🛡️</span>
+                <span>Admin</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- PROFILE MODAL -->
+    <div id="profile-modal" class="modal-overlay hidden" onclick="closeModalOnBg(event, 'profile-modal')">
+        <div class="modal-box">
+            <div class="sec-header">
+                <div>
+                    <h3 class="sec-title">O'quvchi Profili</h3>
+                    <p id="profile-sub" class="sec-sub">Telegram yoki shaxsiy profil</p>
+                </div>
+                <button type="button" class="btn-ghost" onclick="closeModal('profile-modal')">✕</button>
+            </div>
+            <form onsubmit="saveProfileName(event)" style="display: grid; gap: 9px; margin-bottom: 12px;">
+                <input id="profile-name-input" type="text" class="input-field" placeholder="Ismingiz" required />
+                <button type="submit" class="btn-emerald">Saqlash</button>
+            </form>
+            <div id="profile-list" style="display: grid; gap: 6px;"></div>
+        </div>
+    </div>
+
+    <script>
+        const BASE_LESSONS = [
+            {
+                id: 'l-1', day: 1, title: '1-dars: Kirill alifbosi va o\'qish',
+                hint: '33 harf, urg\'usiz "о" -> "а" va "ь" belgisi', xp: 50, adminOpen: false,
+                body: 'Rus alifbosida 33 ta harf bor. Urg\'u tushmagan "о" ko\'pincha "а" ga yaqin o\'qiladi, "ь" esa undoshni yumshatadi.',
+                samples: [
+                    { ru: 'Здравствуйте', tr: 'Zdrastvuyte', uz: 'Assalomu alaykum' },
+                    { ru: 'Молоко', tr: 'Malako', uz: 'Sut' },
+                    { ru: 'День', tr: 'Den\'', uz: 'Kun' }
+                ],
+                check: { q: 'Urg\'usiz "о" qanday o\'qiladi?', opts: ['"А" ga yaqin', '"У" ga yaqin', 'O\'qilmaydi'], ans: 0 }
+            },
+            {
+                id: 'l-2', day: 2, title: '2-dars: Salomlashish va tanishuv',
+                hint: 'Здравствуйте / Привет, "Меня зовут..."', xp: 60, adminOpen: false,
+                body: 'Rasmiy holatda "Здравствуйте", yaqin tanishlarga "Привет" deyiladi. Ism aytishda "Меня зовут..." ishlatiladi.',
+                samples: [
+                    { ru: 'Привет! Как дела?', tr: 'Privet! Kak dela?', uz: 'Salom! Ishlaring qalay?' },
+                    { ru: 'Меня зовут Азиз.', tr: 'Menya zovut Aziz.', uz: 'Mening ismim Aziz.' },
+                    { ru: 'Очень приятно!', tr: 'Ochen priyatno!', uz: 'Tanishganimdan xursandman!' }
+                ],
+                check: { q: '"Mening ismim..." ruschada qaysi?', opts: ['Как дела?', 'Меня зовут...', 'Пока'], ans: 1 }
+            },
+            {
+                id: 'l-3', day: 3, title: '3-dars: Rodlar va olmoshlar',
+                hint: 'Мужской, женский, средний rod + Я, Ты, Он, Она, Оно, Мы, Вы, Они', xp: 70, adminOpen: false,
+                body: 'Rus tilida 3 ta rod bor: мужской (стол), женский (книга), средний (окно).',
+                samples: [
+                    { ru: 'Я изучаю русский язык.', tr: 'Ya izuchayu russkiy yazik.', uz: 'Men rus tilini o\'rganyapman.' },
+                    { ru: 'Он читает книгу.', tr: 'On chitayet knigu.', uz: 'U kitob o\'qiyapti.' },
+                    { ru: 'Она живёт в Ташкенте.', tr: 'Ona jivyot v Tashkente.', uz: 'U Toshkentda yashaydi.' }
+                ],
+                check: { q: '"Книга" qaysi rodga kiradi?', opts: ['Мужской', 'Женский', 'Средний'], ans: 1 }
+            }
+        ];
+
+        const TOPICS = [
+            { name: 'Oila va qarindoshlar', ru: 'Моя семья живёт дружно.', tr: 'Moya sem\'ya jivyot drujno.', uz: 'Oilam ahil yashaydi.' },
+            { name: 'Sonlar va hisob', ru: 'У меня есть три книги.', tr: 'U menya yest\' tri knigi.', uz: 'Menda uchta kitob bor.' },
+            { name: 'Soat va vaqt', ru: 'Сейчас семь часов вечера.', tr: 'Seychas sem\' chasov vechera.', uz: 'Hozir soat yetti.' },
+            { name: 'Do\'kon va narx', ru: 'Сколько стоит хлеб?', tr: 'Skol\'ko stoit xleb?', uz: 'Non qancha turadi?' },
+            { name: 'Yo\'l va transport', ru: 'Где остановка?', tr: 'Gde ostanovka?', uz: 'Bekat qayerda?' }
+        ];
+
+        function build365Lessons() {
+            const list = [...BASE_LESSONS];
+            for (let d = 4; d <= 365; d++) {
+                const t = TOPICS[(d - 4) % TOPICS.length];
+                list.push({
+                    id: `l-${d}`, day: d, title: `${d}-dars: ${t.name}`,
+                    hint: `${d}-kunlik dars — ${t.uz}`, xp: 50, adminOpen: false,
+                    body: `${d}-dars ("${t.name}") bo'yicha kundalik ibora va mashq.`,
+                    samples: [{ ru: t.ru, tr: t.tr, uz: t.uz }],
+                    check: { q: `"${t.uz}" ruschada qaysi?`, opts: [t.ru, 'Спасибо.', 'Нет.'], ans: 0 }
+                });
+            }
+            return list;
+        }
+
+        const INITIAL_VOCAB = [
+            { id: 'v1', ru: 'Здравствуйте', tr: 'Zdrastvuyte', uz: 'Assalomu alaykum' },
+            { id: 'v2', ru: 'Привет', tr: 'Privet', uz: 'Salom' },
+            { id: 'v3', ru: 'Спасибо', tr: 'Spasibo', uz: 'Rahmat' },
+            { id: 'v4', ru: 'Пожалуйста', tr: 'Pojalusta', uz: 'Marhamat / Iltimos' },
+            { id: 'v5', ru: 'Книга', tr: 'Kniga', uz: 'Kitob' },
+            { id: 'v6', ru: 'Стол', tr: 'Stol', uz: 'Stol' },
+            { id: 'v7', ru: 'Окно', tr: 'Okno', uz: 'Deraza' },
+            { id: 'v8', ru: 'Вода', tr: 'Voda', uz: 'Suv' }
+        ];
+
+        const VERBS = [
+            { inf: 'говорить', tr: 'govorit\'', uz: 'gapirmoq', conj: [['я', 'говорю'], ['ты', 'говоришь'], ['он/она', 'говорит'], ['мы', 'говорим'], ['вы', 'говорите'], ['они', 'говорят']] },
+            { inf: 'читать', tr: 'chitat\'', uz: 'o\'qimoq', conj: [['я', 'читаю'], ['ты', 'читаешь'], ['он/она', 'читает'], ['мы', 'читаем'], ['вы', 'читаете'], ['они', 'читают']] }
+        ];
+
+        const CASES = [
+            { name: 'Именительный', q: 'Кто? Что?', ex: 'Студент читает.', uz: 'Talaba o\'qiyapti.' },
+            { name: 'Родительный', q: 'Кого? Чего?', ex: 'У меня нет книги.', uz: 'Menda kitob yo\'q.' },
+            { name: 'Дательный', q: 'Кому? Чему?', ex: 'Я пишу другу.', uz: 'Men do\'stimga yozyapman.' },
+            { name: 'Винительный', q: 'Кого? Что?', ex: 'Я читаю книгу.', uz: 'Men kitob o\'qiyapman.' },
+            { name: 'Творительный', q: 'Кем? Чем?', ex: 'Пишу ручкой.', uz: 'Ruchka bilan yozyapman.' },
+            { name: 'Предложный', q: 'О ком? О чём? Где?', ex: 'Живу в Ташкенте.', uz: 'Toshkentda yashayman.' }
+        ];
+
+        const BUILDER = [
+            { uz: 'Men rus tilini o\'rganyapman', words: ['Я', 'изучаю', 'русский', 'язык'] },
+            { uz: 'U kitob o\'qiyapti', words: ['Он', 'читает', 'книгу'] }
+        ];
+
+        const KEY = 'rustili_tg_miniapp_v1';
+        let tg = null;
+        let isTg = false;
+        let activeTab = 'home';
+        let currentLessonId = null;
+        let adminOpen = false;
+        let game = null;
+
+        let state = {
+            pin: '7777',
+            activeUser: 'u-1',
+            users: [{ id: 'u-1', name: 'Talaba', photo: '', xp: 0, done: [] }],
+            lessons: build365Lessons(),
+            vocab: [...INITIAL_VOCAB]
+        };
+
+        function initTg() {
+            try {
+                if (window.Telegram && window.Telegram.WebApp) {
+                    tg = window.Telegram.WebApp;
+                    tg.ready();
+                    tg.expand();
+                    const u = tg.initDataUnsafe && tg.initDataUnsafe.user;
+                    if (u && u.first_name) {
+                        isTg = true;
+                        const uid = 'tg-' + u.id;
+                        const full = [u.first_name, u.last_name].filter(Boolean).join(' ');
+                        let found = state.users.find(x => x.id === uid);
+                        if (!found) {
+                            found = { id: uid, name: full, photo: u.photo_url || '', xp: 0, done: [] };
+                            state.users.unshift(found);
+                        } else {
+                            found.name = full;
+                            found.photo = u.photo_url || found.photo || '';
+                        }
+                        state.activeUser = uid;
+                    }
+                }
+            } catch (e) {}
+        }
+
+        function haptic(kind = 'select') {
+            try {
+                if (!tg || !tg.HapticFeedback) return;
+                if (kind === 'ok' || kind === 'err') tg.HapticFeedback.notificationOccurred(kind === 'ok' ? 'success' : 'error');
+                else tg.HapticFeedback.selectionChanged();
+            } catch (e) {}
+        }
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(KEY);
+                if (raw) {
+                    const p = JSON.parse(raw);
+                    state = {
+                        ...state,
+                        ...p,
+                        users: Array.isArray(p.users) && p.users.length ? p.users : state.users,
+                        lessons: Array.isArray(p.lessons) && p.lessons.length >= 365 ? p.lessons : build365Lessons(),
+                        vocab: Array.isArray(p.vocab) && p.vocab.length ? p.vocab : [...INITIAL_VOCAB]
+                    };
+                }
+            } catch (e) {}
+            initTg();
+            if (!state.users.some(u => u.id === state.activeUser)) state.activeUser = state.users[0].id;
+            saveState();
+        }
+
+        function saveState() {
+            try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+            syncHeader();
+        }
+
+        function currentUser() {
+            return state.users.find(u => u.id === state.activeUser) || state.users[0];
+        }
+
+        let toastTimer = null;
+        function toast(msg, err = false) {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.className = `toast-banner ${err ? 'err' : ''}`;
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.add('hidden'), 2000);
+        }
+
+        function speak(text) {
+            haptic('select');
+            if ('speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined') {
+                try {
+                    window.speechSynthesis.cancel();
+                    const u = new SpeechSynthesisUtterance(text);
+                    u.lang = 'ru-RU';
+                    window.speechSynthesis.speak(u);
+                    return;
+                } catch (e) {}
+            }
+            toast(text);
+        }
+
+        function syncHeader() {
+            const u = currentUser();
+            document.getElementById('tg-status-badge').textContent = isTg ? 'Telegram Mini App' : 'Mini App ko\'rinishi';
+            document.getElementById('header-name').textContent = u.name;
+            document.getElementById('header-xp').textContent = `${u.xp} XP`;
+            document.getElementById('home-welcome').textContent = `Xush kelibsiz, ${u.name}!`;
+            document.getElementById('home-progress-chip').textContent = `${u.done.length}/365 dars`;
+            document.getElementById('home-vocab-hint').textContent = `${state.vocab.length} ta so'z • ru-RU`;
+
+            const av = document.getElementById('header-avatar');
+            if (u.photo) {
+                av.innerHTML = `<img src="${esc(u.photo)}" alt="" onerror="this.parentElement.textContent='${escJs((u.name || 'T')[0].toUpperCase())}'" />`;
+            } else {
+                av.textContent = (u.name || 'T').trim().charAt(0).toUpperCase();
+            }
+        }
+
+        function goToTab(tab) {
+            haptic('select');
+            activeTab = tab;
+            ['home', 'lessons', 'lesson-detail', 'vocab', 'verbs', 'cases', 'games', 'admin'].forEach(v => {
+                document.getElementById(`view-${v}`).classList.toggle('hidden', v !== tab);
+            });
+            document.getElementById('nav-home').classList.toggle('active', ['home', 'lessons', 'lesson-detail', 'vocab', 'verbs', 'cases'].includes(tab));
+            document.getElementById('nav-games').classList.toggle('active', tab === 'games');
+            document.getElementById('nav-admin').classList.toggle('active', tab === 'admin');
+
+            if (tab === 'lessons') renderLessonsView();
+            if (tab === 'vocab') renderVocabView();
+            if (tab === 'verbs') renderVerbsView();
+            if (tab === 'cases') renderCasesView();
+            if (tab === 'games') exitGameStage();
+            if (tab === 'admin') renderAdminView();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function isOpenLesson(idx) {
+            const l = state.lessons[idx];
+            if (!l) return false;
+            if (idx === 0 || l.adminOpen) return true;
+            const prev = state.lessons[idx - 1];
+            return prev ? currentUser().done.includes(prev.id) : false;
+        }
+
+        function renderLessonsView() {
+            const u = currentUser();
+            const q = (document.getElementById('lesson-search')?.value || '').trim().toLowerCase();
+            const f = document.getElementById('lesson-filter')?.value || 'first10';
+            let items = state.lessons.map((l, idx) => ({ l, idx }));
+
+            if (q) {
+                items = items.filter(({ l }) => l.title.toLowerCase().includes(q) || String(l.day) === q);
+            } else if (f === 'first10') {
+                items = items.filter(({ l }) => l.day <= 10);
+            } else if (f !== 'all365') {
+                const [a, b] = f.split('-').map(Number);
+                items = items.filter(({ l }) => l.day >= a && l.day <= b);
+            }
+
+            document.getElementById('lessons-container').innerHTML = items.map(({ l, idx }) => {
+                const done = u.done.includes(l.id);
+                const open = isOpenLesson(idx);
+                const cls = done ? 'done-card' : (open ? 'open-card' : 'locked-card');
+                const tag = done
+                    ? '<span style="color: var(--emerald); font-size: 11px; font-weight: 800;">✓ Bajarildi</span>'
+                    : open
+                        ? `<span style="color: var(--amber); font-size: 11px; font-weight: 800;">+${l.xp} XP</span>`
+                        : '<span style="color: var(--text-dim); font-size: 11px; font-weight: 800;">🔒 Qulf</span>';
+
+                return `
+                    <button type="button" class="lesson-row-card ${cls}" onclick="clickLesson('${l.id}', ${idx})">
+                        <div class="lesson-num-badge">${open ? l.day : '🔒'}</div>
+                        <div style="flex: 1; min-width: 0;">
+                            <div style="font-size: 13px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${esc(l.title)}</div>
+                            <div style="font-size: 11px; color: var(--text-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${open ? esc(l.hint) : `${l.day - 1}-darsni yakunlang`}</div>
+                        </div>
+                        ${tag}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function clickLesson(id, idx) {
+            if (!isOpenLesson(idx)) {
+                haptic('err');
+                toast(`Avval ${idx}-darsni yakunlang!`, true);
+                return;
+            }
+            openLesson(id);
+        }
+
+        function openLesson(id) {
+            const l = state.lessons.find(x => x.id === id);
+            if (!l) return;
+            currentLessonId = l.id;
+            const u = currentUser();
+            const done = u.done.includes(l.id);
+
+            document.getElementById('detail-title').textContent = l.title;
+            document.getElementById('detail-meta').textContent = `${l.day}-kun • +${l.xp} XP`;
+
+            const samples = (l.samples || []).map(s => `
+                <div class="example-row">
+                    <div>
+                        <div class="ru-line">${esc(s.ru)}</div>
+                        <div class="tr-line">[${esc(s.tr)}]</div>
+                        <div class="uz-line">${esc(s.uz)}</div>
+                    </div>
+                    <button type="button" class="btn-ghost" onclick="speak('${escJs(s.ru)}')">🔊</button>
+                </div>
+            `).join('');
+
+            const chk = l.check ? `
+                <div style="margin-top: 12px; padding: 12px; border-radius: var(--radius-md); background: var(--bg-input); border: 1px solid var(--border-hairline);">
+                    <div style="font-size: 12px; font-weight: 800; margin-bottom: 8px;">${esc(l.check.q)}</div>
+                    <div style="display: grid; gap: 7px;">
+                        ${l.check.opts.map((o, i) => `<button type="button" id="chk-${i}" class="option-btn" onclick="checkAnswer(${i})">${esc(o)}</button>`).join('')}
+                    </div>
+                </div>
+            ` : '';
+
+            document.getElementById('lesson-detail-body').innerHTML = `
+                <p style="font-size: 13px; margin-bottom: 12px;">${esc(l.body)}</p>
+                ${samples}
+                ${chk}
+                <div style="margin-top: 14px; display: flex; justify-content: flex-end;">
+                    <button type="button" class="btn-emerald" onclick="completeLesson()">${done ? 'Keyingi dars →' : `Darsni yakunlash (+${l.xp} XP)`}</button>
+                </div>
+            `;
+            goToTab('lesson-detail');
+        }
+
+        function checkAnswer(i) {
+            const l = state.lessons.find(x => x.id === currentLessonId);
+            if (!l || !l.check) return;
+            l.check.opts.forEach((_, idx) => {
+                const b = document.getElementById(`chk-${idx}`);
+                b.classList.remove('right', 'wrong');
+                if (idx === l.check.ans) b.classList.add('right');
+                else if (idx === i) b.classList.add('wrong');
+            });
+            if (i === l.check.ans) { haptic('ok'); toast('To\'g\'ri!'); }
+            else { haptic('err'); toast('Qayta urining', true); }
+        }
+
+        function completeLesson() {
+            const idx = state.lessons.findIndex(x => x.id === currentLessonId);
+            if (idx === -1) return;
+            const l = state.lessons[idx];
+            const u = currentUser();
+            if (!u.done.includes(l.id)) {
+                u.done.push(l.id);
+                u.xp += l.xp;
+                saveState();
+                haptic('ok');
+                toast(`+${l.xp} XP! Keyingi dars ochildi.`);
+            }
+            if (state.lessons[idx + 1]) openLesson(state.lessons[idx + 1].id);
+            else goToTab('lessons');
+        }
+
+        function renderVocabView() {
+            const q = (document.getElementById('vocab-search')?.value || '').trim().toLowerCase();
+            const list = state.vocab.filter(w => !q || w.ru.toLowerCase().includes(q) || w.uz.toLowerCase().includes(q));
+            document.getElementById('vocab-container').innerHTML = list.map(w => `
+                <div class="example-row">
+                    <div>
+                        <div class="ru-line">${esc(w.ru)} <span class="tr-line">[${esc(w.tr)}]</span></div>
+                        <div class="uz-line">${esc(w.uz)}</div>
+                    </div>
+                    <button type="button" class="btn-ghost" onclick="speak('${escJs(w.ru)}')">🔊</button>
+                </div>
+            `).join('');
+        }
+
+        function renderVerbsView() {
+            document.getElementById('verbs-container').innerHTML = VERBS.map(v => `
+                <div class="panel-card" style="margin-bottom: 10px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <div class="ru-line">${esc(v.inf)} <span class="tr-line">[${esc(v.tr)}]</span></div>
+                            <div class="uz-line">${esc(v.uz)}</div>
+                        </div>
+                        <button type="button" class="btn-ghost" onclick="speak('${escJs(v.inf)}')">🔊</button>
+                    </div>
+                    <div class="grid-2x2" style="gap: 6px; margin-top: 10px;">
+                        ${v.conj.map(([p, f]) => `
+                            <div class="example-row" style="margin-bottom: 0; padding: 8px 10px;" onclick="speak('${escJs(p + ' ' + f)}')">
+                                <span style="font-size: 11px; color: var(--text-sub);">${esc(p)}</span>
+                                <span style="font-size: 12px; font-weight: 800;">${esc(f)}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderCasesView() {
+            document.getElementById('cases-container').innerHTML = CASES.map(c => `
+                <div class="panel-card" style="margin-bottom: 10px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                        <strong style="font-size: 14px;">${esc(c.name)}</strong>
+                        <span class="stat-chip">${esc(c.q)}</span>
+                    </div>
+                    <div class="example-row" style="margin-top: 8px; margin-bottom: 0;">
+                        <div>
+                            <div class="ru-line" style="font-size: 13px;">${esc(c.ex)}</div>
+                            <div class="uz-line">${esc(c.uz)}</div>
+                        </div>
+                        <button type="button" class="btn-ghost" onclick="speak('${escJs(c.ex)}')">🔊</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function exitGameStage() {
+            game = null;
+            document.getElementById('games-hub').classList.remove('hidden');
+            document.getElementById('game-stage-wrap').classList.add('hidden');
+        }
+
+        function openGameStage() {
+            haptic('select');
+            document.getElementById('games-hub').classList.add('hidden');
+            document.getElementById('game-stage-wrap').classList.remove('hidden');
+        }
+
+        function startQuizGame() {
+            openGameStage();
+            game = { type: 'quiz', idx: 0, score: 0, pool: shuffle(state.vocab).slice(0, 4) };
+            renderQuiz();
+        }
+
+        function renderQuiz() {
+            const card = document.getElementById('game-stage-card');
+            if (game.idx >= game.pool.length) {
+                const xp = game.score * 10;
+                currentUser().xp += xp;
+                saveState();
+                card.innerHTML = `<div style="text-align:center;"><div style="font-size:36px;">🎯</div><h3 style="margin-top:6px;">${game.score}/${game.pool.length} (+${xp} XP)</h3><button type="button" class="btn-emerald" style="margin-top:12px;" onclick="startQuizGame()">Qayta</button></div>`;
+                return;
+            }
+            const cur = game.pool[game.idx];
+            const opts = shuffle([cur, ...shuffle(state.vocab.filter(x => x.id !== cur.id)).slice(0, 2)]);
+            card.innerHTML = `
+                <div style="text-align:center; font-size:22px; font-weight:900; margin-bottom:12px;">${esc(cur.ru)} <button type="button" class="btn-ghost" onclick="speak('${escJs(cur.ru)}')">🔊</button></div>
+                <div style="display:grid; gap:8px;">${opts.map(o => `<button type="button" class="option-btn" onclick="pickQuiz(${o.id === cur.id})">${esc(o.uz)}</button>`).join('')}</div>
+            `;
+        }
+
+        function pickQuiz(ok) {
+            if (ok) { game.score += 1; haptic('ok'); toast('To\'g\'ri!'); }
+            else { haptic('err'); toast('Xato', true); }
+            game.idx += 1;
+            renderQuiz();
+        }
+
+        function startMatchGame() {
+            openGameStage();
+            const p = shuffle(state.vocab).slice(0, 4);
+            game = { type: 'match', sel: null, doneCount: 0, tiles: shuffle([...p.map(w => ({ id: w.id, t: w.ru, s: 'ru', d: false })), ...p.map(w => ({ id: w.id, t: w.uz, s: 'uz', d: false }))]) };
+            renderMatch();
+        }
+
+        function renderMatch() {
+            const card = document.getElementById('game-stage-card');
+            if (game.doneCount === 4) {
+                currentUser().xp += 30;
+                saveState();
+                card.innerHTML = `<div style="text-align:center;"><div style="font-size:36px;">🃏</div><h3 style="margin-top:6px;">Tayyor! (+30 XP)</h3><button type="button" class="btn-amber" style="margin-top:12px;" onclick="startMatchGame()">Yana</button></div>`;
+                return;
+            }
+            card.innerHTML = `<div class="grid-2x2" style="gap:8px;">${game.tiles.map((x, i) => `<button type="button" class="option-btn" style="text-align:center; ${x.d ? 'opacity:0.25;' : (game.sel === i ? 'border-color:var(--amber);' : '')}" ${x.d ? 'disabled' : ''} onclick="tapMatch(${i})">${esc(x.t)}</button>`).join('')}</div>`;
+        }
+
+        function tapMatch(i) {
+            const x = game.tiles[i];
+            if (!x || x.d) return;
+            if (x.s === 'ru') speak(x.t);
+            if (game.sel === null) game.sel = i;
+            else if (game.sel === i) game.sel = null;
+            else {
+                const prev = game.tiles[game.sel];
+                if (prev.id === x.id && prev.s !== x.s) { prev.d = true; x.d = true; game.doneCount += 1; haptic('ok'); }
+                else { haptic('err'); toast('Mos emas', true); }
+                game.sel = null;
+            }
+            renderMatch();
+        }
+
+        function startBuilderGame() {
+            openGameStage();
+            game = { type: 'builder', idx: 0, chosen: [], pool: shuffle(BUILDER[0].words) };
+            renderBuilder();
+        }
+
+        function renderBuilder() {
+            const item = BUILDER[game.idx % BUILDER.length];
+            document.getElementById('game-stage-card').innerHTML = `
+                <div style="font-size:15px; font-weight:900; color:var(--amber); margin-bottom:10px;">"${esc(item.uz)}"</div>
+                <div style="min-height:44px; padding:8px; border-radius:var(--radius-md); background:var(--bg-input); display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;">
+                    ${game.chosen.map((w, i) => `<button type="button" class="btn-ghost" onclick="unpickWord(${i})">${esc(w)}</button>`).join('')}
+                </div>
+                <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;">
+                    ${game.pool.map((w, i) => `<button type="button" class="btn-ghost" onclick="pickWord(${i})">${esc(w)}</button>`).join('')}
+                </div>
+                <button type="button" class="btn-emerald" style="width:100%;" onclick="checkBuilder()">Tekshirish</button>
+            `;
+        }
+
+        function pickWord(i) { const w = game.pool.splice(i, 1)[0]; game.chosen.push(w); speak(w); renderBuilder(); }
+        function unpickWord(i) { const w = game.chosen.splice(i, 1)[0]; game.pool.push(w); renderBuilder(); }
+        function checkBuilder() {
+            const item = BUILDER[game.idx % BUILDER.length];
+            if (game.chosen.join(' ') === item.words.join(' ')) {
+                currentUser().xp += 15;
+                saveState();
+                haptic('ok');
+                toast('To\'g\'ri gap! +15 XP');
+                game.idx += 1;
+                game.chosen = [];
+                game.pool = shuffle(BUILDER[game.idx % BUILDER.length].words);
+                renderBuilder();
+            } else { haptic('err'); toast('Tartibni tekshiring', true); }
+        }
+
+        function startAnalyzerGame() {
+            openGameStage();
+            document.getElementById('game-stage-card').innerHTML = `
+                <form onsubmit="runAnalyze(event)" style="display:flex; gap:8px; margin-bottom:10px;">
+                    <input id="an-inp" type="text" class="input-field" value="книга" placeholder="Kirill so'z..." required />
+                    <button type="submit" class="btn-emerald">Tahlil</button>
+                </form>
+                <div id="an-out"></div>
+            `;
+            showAnalyze('книга');
+        }
+
+        function runAnalyze(e) { e.preventDefault(); showAnalyze(document.getElementById('an-inp').value); }
+        function showAnalyze(raw) {
+            const w = (raw || '').toLowerCase().replace(/[^а-яё-]/g, '');
+            if (!w) return;
+            const last = w.slice(-1);
+            let rod = 'Мужской rod', pl = w + 'ы', gen = w + 'а', prep = 'о ' + w + 'е';
+            if (last === 'а' || last === 'я') { rod = 'Женский rod'; const s = w.slice(0, -1); pl = s + (last === 'а' ? 'ы' : 'и'); gen = pl; prep = 'о ' + s + 'е'; }
+            else if (last === 'о' || last === 'е') { rod = 'Средний rod'; const s = w.slice(0, -1); pl = s + (last === 'о' ? 'а' : 'я'); gen = pl; prep = 'о ' + s + 'е'; }
+            document.getElementById('an-out').innerHTML = `<div class="example-row"><div><div class="ru-line">${esc(w)}</div><div class="tr-line">${esc(rod)}</div><div class="uz-line">Ko'plik: ${esc(pl)} • Rod: ${esc(gen)} • Prep: ${esc(prep)}</div></div><button type="button" class="btn-ghost" onclick="speak('${escJs(w)}')">🔊</button></div>`;
+        }
+
+        function renderAdminView() {
+            document.getElementById('admin-gate').classList.toggle('hidden', adminOpen);
+            document.getElementById('admin-panel-body').classList.toggle('hidden', !adminOpen);
+            if (adminOpen) backToAdminMenu();
+        }
+
+        function handleAdminPin(e) {
+            e.preventDefault();
+            if (document.getElementById('admin-pin-input').value.trim() === state.pin) {
+                adminOpen = true;
+                document.getElementById('admin-pin-input').value = '';
+                haptic('ok');
+                toast('Admin panel ochildi');
+                renderAdminView();
+            } else { haptic('err'); toast('PIN noto\'g\'ri', true); }
+        }
+
+        function lockAdmin() { adminOpen = false; renderAdminView(); }
+        function backToAdminMenu() { document.getElementById('admin-2x2').classList.remove('hidden'); document.getElementById('admin-subview').classList.add('hidden'); }
+
+        function openAdminSection(sec) {
+            document.getElementById('admin-2x2').classList.add('hidden');
+            document.getElementById('admin-subview').classList.remove('hidden');
+            const card = document.getElementById('admin-subview-card');
+            if (sec === 'lessons') {
+                card.innerHTML = `<input id="adm-q" type="text" class="input-field" placeholder="Dars raqami (1-365)..." oninput="renderAdmLessons()" style="margin-bottom:8px;" /><div id="adm-l-box" style="max-height:260px; overflow-y:auto; display:grid; gap:6px;"></div>`;
+                renderAdmLessons();
+            } else if (sec === 'vocab') {
+                card.innerHTML = `<form onsubmit="addAdmWord(event)" style="display:grid; gap:8px;"><input id="aw-ru" type="text" class="input-field" placeholder="Ruscha" required /><input id="aw-tr" type="text" class="input-field" placeholder="Talaffuz" required /><input id="aw-uz" type="text" class="input-field" placeholder="O'zbekcha" required /><button type="submit" class="btn-emerald">Qo'shish</button></form>`;
+            } else if (sec === 'students') {
+                card.innerHTML = state.users.map(u => `<div class="example-row" style="margin-bottom:6px;"><div><strong>${esc(u.name)}</strong><div class="uz-line">${u.done.length}/365 dars</div></div><span class="stat-chip">${u.xp} XP</span></div>`).join('');
+            } else if (sec === 'pin') {
+                card.innerHTML = `<form onsubmit="changeAdmPin(event)" style="display:flex; gap:8px;"><input id="ap-new" type="password" inputmode="numeric" class="input-field" placeholder="Yangi PIN" required /><button type="submit" class="btn-amber">Saqlash</button></form>`;
+            }
+        }
+
+        function renderAdmLessons() {
+            const q = (document.getElementById('adm-q')?.value || '').trim();
+            const rows = state.lessons.map((l, i) => ({ l, i })).filter(({ l }) => !q || String(l.day) === q).slice(0, 20);
+            document.getElementById('adm-l-box').innerHTML = rows.map(({ l, i }) => `<div class="example-row" style="margin-bottom:0; padding:8px 10px;"><span style="font-size:12px; font-weight:800;">${esc(l.title)}</span><button type="button" class="btn-ghost" onclick="toggleLockAdm(${i})">${l.adminOpen ? 'Qulflash' : 'Ochish'}</button></div>`).join('');
+        }
+
+        function toggleLockAdm(i) { state.lessons[i].adminOpen = !state.lessons[i].adminOpen; saveState(); renderAdmLessons(); toast('Yangilandi'); }
+        function addAdmWord(e) { e.preventDefault(); state.vocab.unshift({ id: 'v-' + Date.now(), ru: document.getElementById('aw-ru').value.trim(), tr: document.getElementById('aw-tr').value.trim(), uz: document.getElementById('aw-uz').value.trim() }); saveState(); e.target.reset(); toast('So\'z qo\'shildi'); }
+        function changeAdmPin(e) { e.preventDefault(); const v = document.getElementById('ap-new').value.trim(); if (v.length < 4) return toast('Kamida 4 belgi', true); state.pin = v; saveState(); e.target.reset(); toast('PIN o\'zgardi'); }
+
+        function openProfileModal() {
+            const u = currentUser();
+            document.getElementById('profile-name-input').value = u.name;
+            document.getElementById('profile-sub').textContent = isTg ? 'Telegram foydalanuvchisi' : 'Mahalliy profil';
+            document.getElementById('profile-list').innerHTML = state.users.map(x => `<div class="example-row" style="margin-bottom:0; padding:8px 10px;"><div><strong style="font-size:12px;">${esc(x.name)}</strong><div class="uz-line">${x.xp} XP • ${x.done.length}/365</div></div>${x.id !== state.activeUser ? `<button type="button" class="btn-ghost" onclick="pickUser('${escJs(x.id)}')">Tanlash</button>` : '<span style="color:var(--emerald); font-size:11px; font-weight:800;">Faol</span>'}</div>`).join('');
+            document.getElementById('profile-modal').classList.remove('hidden');
+        }
+
+        function saveProfileName(e) { e.preventDefault(); currentUser().name = document.getElementById('profile-name-input').value.trim(); saveState(); closeModal('profile-modal'); toast('Saqlandi'); }
+        function pickUser(id) { state.activeUser = id; saveState(); openProfileModal(); }
+        function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+        function closeModalOnBg(e, id) { if (e.target.id === id) closeModal(id); }
+
+        function shuffle(a) { const c = [...a]; for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [c[i], c[j]] = [c[j], c[i]]; } return c; }
+        function esc(s) { return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+        function escJs(s) { return String(s ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'"); }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            syncHeader();
+            goToTab('home');
+        });
+    </script>
+</body>
+</html>
