@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RusTili Pro — Telegram Mini App</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: var(--tg-theme-bg-color, #0b1120);
+      --surface: var(--tg-theme-secondary-bg-color, #111a2e);
+      --card: #16223b;
+      --card-hover: #1d2d4d;
+      --text: var(--tg-theme-text-color, #f1f5f9);
+      --muted: var(--tg-theme-hint-color, #94a3b8);
+      --accent: #10b981;
+      --danger: #ef4444;
+      --border: rgba(148, 163, 184, 0.16);
+      --radius: 18px;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      padding: 14px 14px 86px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    .topbar, .welcome, .panel, .menu-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: rgba(17, 26, 46, 0.92);
+    }
+    .topbar {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 12px 14px; margin-bottom: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .logo {
+      width: 40px; height: 40px; border-radius: 12px;
+      background: rgba(16, 185, 129, 0.18); color: #34d399;
+      display: grid; place-items: center; font-weight: 800;
+    }
+    .muted { color: var(--muted); font-size: 12.5px; line-height: 1.4; }
+    .xp-box { text-align: right; font-size: 13px; }
+    .welcome {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      padding: 16px; margin-bottom: 14px;
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.14), rgba(17, 26, 46, 0.96));
+    }
+    .badge {
+      padding: 8px 12px; border-radius: 999px;
+      background: rgba(245, 158, 11, 0.16); color: #fbbf24;
+      font-weight: 700; font-size: 12.5px; white-space: nowrap;
+    }
+    .menu-grid {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;
+    }
+    .menu-card {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; gap: 8px; padding: 18px 12px; color: var(--text); cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    .menu-card:active { transform: scale(0.97); background: var(--card-hover); border-color: rgba(52, 211, 153, 0.5); }
+    .icon-box {
+      width: 50px; height: 50px; border-radius: 15px; display: grid; place-items: center; font-size: 24px;
+      background: rgba(59, 130, 246, 0.16);
+    }
+    .card-title { font-size: 15.5px; font-weight: 700; }
+    .card-sub { font-size: 12px; color: var(--muted); line-height: 1.35; }
+    .view { display: none; }
+    .view.active { display: block; }
+    .panel { padding: 14px; margin-bottom: 12px; }
+    .row { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+    .stack { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+    input, textarea {
+      width: 100%; padding: 11px 12px; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 14px;
+    }
+    textarea { min-height: 76px; resize: vertical; }
+    .btn {
+      border: 0; border-radius: 12px; padding: 11px 14px; font-weight: 700; font-size: 14px;
+      cursor: pointer; background: var(--accent); color: #052e16; text-decoration: none;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .btn.secondary { background: var(--card-hover); color: var(--text); border: 1px solid var(--border); }
+    .btn.danger { background: rgba(239, 68, 68, 0.18); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
+    .item {
+      padding: 12px; border-radius: 14px; background: var(--card); border: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+    }
+    .done { text-decoration: line-through; opacity: 0.65; }
+    .bottom-nav {
+      position: fixed; left: 0; right: 0; bottom: 0;
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      background: rgba(11, 17, 32, 0.96); border-top: 1px solid var(--border); padding: 8px 6px;
+    }
+    .nav-btn {
+      background: transparent; border: 0; color: var(--muted); font-size: 13px; font-weight: 600;
+      padding: 8px 4px; border-radius: 12px; cursor: pointer;
+    }
+    .nav-btn.active { color: #34d399; background: rgba(16, 185, 129, 0.12); }
+    .status { font-size: 12.5px; color: #34d399; margin-top: 8px; }
+    .error { color: #fca5a5; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">
+      <div class="logo">РТ</div>
+      <div>
+        <div style="font-weight:800;">RusTili Pro</div>
+        <div class="muted">Telegram Mini App</div>
+      </div>
+    </div>
+    <div class="xp-box">
+      <div id="tg-user" style="font-weight:700;">Asadbek</div>
+      <div class="muted">5340 XP</div>
+    </div>
+  </div>
+
+  <!-- ASOSIY EKRAN -->
+  <section id="view-home" class="view active">
+    <div class="welcome">
+      <div>
+        <div style="font-size:18px;font-weight:800;">Xush kelibsiz!</div>
+        <div class="muted">Darslar, kitoblar va kunlik vazifalar</div>
+      </div>
+      <div class="badge">105/365 dars</div>
+    </div>
+
+    <div class="menu-grid">
+      <button class="menu-card" type="button" onclick="openSection('lessons')">
+        <div class="icon-box">📚</div>
+        <div class="card-title">Darslar</div>
+        <div class="card-sub">1–3 dars tayyor • 365 kun</div>
+      </button>
+      <button class="menu-card" type="button" onclick="openSection('vocab')">
+        <div class="icon-box">📖</div>
+        <div class="card-title">Lug‘at</div>
+        <div class="card-sub">8 ta so‘z • ru–UZ</div>
+      </button>
+      <button class="menu-card" type="button" onclick="openSection('verbs')">
+        <div class="icon-box">⚡</div>
+        <div class="card-title">Fe’llar</div>
+        <div class="card-sub">Tuslanish va zamonlar</div>
+      </button>
+      <button class="menu-card" type="button" onclick="openSection('cases')">
+        <div class="icon-box">🧩</div>
+        <div class="card-title">Padejlar</div>
+        <div class="card-sub">6 ta kelishik va misollar</div>
+      </button>
+      <button class="menu-card" type="button" onclick="openTab('books')">
+        <div class="icon-box">📕</div>
+        <div class="card-title">Kitoblar</div>
+        <div class="card-sub" id="books-count-sub">0 ta PDF kitob</div>
+      </button>
+      <button class="menu-card" type="button" onclick="openTab('homework')">
+        <div class="icon-box">📝</div>
+        <div class="card-title">Kunlik uyga vazifalar</div>
+        <div class="card-sub" id="hw-count-sub">0 ta vazifa</div>
+      </button>
+    </div>
+  </section>
+
+  <!-- KITOBLAR (FAQAT O'QISH) -->
+  <section id="view-books" class="view">
+    <div class="panel">
+      <div class="row">
+        <h3 style="margin:0;">Kitoblar (PDF)</h3>
+        <button class="btn secondary" type="button" onclick="openTab('home')">Orqaga</button>
+      </div>
+      <div class="muted" style="margin-top:6px;">
+        Barcha foydalanuvchilar uchun umumiy PDF kutubxona (30 MB gacha).
+      </div>
+      <div id="books-list" class="stack"></div>
+    </div>
+  </section>
+
+  <!-- KUNLIK UYGA VAZIFALAR (FAQAT O'QISH + SHAXSIY BAJARILDI) -->
+  <section id="view-homework" class="view">
+    <div class="panel">
+      <div class="row">
+        <h3 style="margin:0;">Kunlik uyga vazifalar</h3>
+        <button class="btn secondary" type="button" onclick="openTab('home')">Orqaga</button>
+      </div>
+      <div class="muted" style="margin-top:6px;">
+        Vazifalarni faqat admin qo‘sha oladi; «Bajarildi» belgisi sizning qurilmangizda saqlanadi.
+      </div>
+      <div id="hw-list" class="stack"></div>
+    </div>
+  </section>
+
+  <!-- YOPIQ ADMIN PANEL -->
+  <section id="view-admin" class="view">
+    <div id="admin-denied" class="panel">
+      <h3 style="margin:0 0 6px;">Kirish cheklangan</h3>
+      <div class="muted">Bu bo‘lim faqat ruxsat etilgan administrator uchun.</div>
+    </div>
+
+    <div id="admin-login-panel" class="panel hidden">
+      <h3 style="margin:0 0 8px;">Admin kirish (Supabase Auth)</h3>
+      <form id="login-form" class="stack">
+        <input id="admin-email" type="email" placeholder="Admin email" required />
+        <input id="admin-password" type="password" placeholder="Parol" required />
+        <button class="btn" type="submit">Kirish</button>
+      </form>
+      <div id="login-status" class="status"></div>
+    </div>
+
+    <div id="admin-content" class="hidden">
+      <div class="panel">
+        <div class="row">
+          <h3 style="margin:0;">PDF kitob qo‘shish (maks. 30 MB)</h3>
+          <button class="btn secondary" type="button" onclick="adminLogout()">Chiqish</button>
+        </div>
+        <form id="book-form" class="stack">
+          <input id="book-title" type="text" placeholder="Kitob nomi" required />
+          <input id="book-file" type="file" accept="application/pdf,.pdf" required />
+          <button class="btn" type="submit">PDF kitobni yuklash</button>
+        </form>
+        <div id="book-status" class="status"></div>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin:0 0 8px;">Kunlik uyga vazifa qo‘shish</h3>
+        <form id="hw-form" class="stack">
+          <input id="hw-date" type="date" required />
+          <input id="hw-title" type="text" placeholder="Vazifa sarlavhasi" required />
+          <textarea id="hw-desc" placeholder="Izoh yoki topshiriq tafsiloti..."></textarea>
+          <button class="btn" type="submit">Vazifani qo‘shish</button>
+        </form>
+        <div id="hw-status" class="status"></div>
+      </div>
+
+      <div class="panel">
+        <h3 style="margin:0 0 8px;">Vazifalarni boshqarish</h3>
+        <div id="admin-hw-list" class="stack"></div>
+      </div>
+    </div>
+  </section>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="home" onclick="openTab('home')">Asosiy</button>
+    <button class="nav-btn" data-tab="books" onclick="openTab('books')">Kitoblar</button>
+    <button class="nav-btn" data-tab="admin" onclick="openTab('admin')">Admin</button>
+  </nav>
+
+  <script>
+    // 1) O'zingizning Supabase ma'lumotlaringizni kiriting
+    const SUPABASE_URL = 'https://YOUR_PROJECT_REF.supabase.co';
+    const SUPABASE_ANON_KEY = 'YOUR_ANON_KEY';
+    const BUCKET = 'books-pdf';
+    const MAX_PDF_BYTES = 30 * 1024 * 1024;
+
+    // 2) Faqat sizning raqamli Telegram ID'ingiz
+    const ADMIN_TG_IDS = [123456789];
+    const DONE_KEY = 'rustili_done_hw_v1';
+
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const tg = window.Telegram?.WebApp;
+
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      const u = tg.initDataUnsafe?.user;
+      if (u?.first_name) document.getElementById('tg-user').textContent = u.first_name;
+    }
+
+    function isTelegramAdmin() {
+      const id = tg?.initDataUnsafe?.user?.id;
+      return ADMIN_TG_IDS.includes(Number(id));
+    }
+
+    function applyAdminVisibility() {
+      const allowed = isTelegramAdmin();
+      const adminNav = document.querySelector('.nav-btn[data-tab="admin"]');
+      if (adminNav) adminNav.classList.toggle('hidden', !allowed);
+      document.getElementById('admin-denied').classList.toggle('hidden', allowed);
+      if (!allowed && document.getElementById('view-admin')?.classList.contains('active')) {
+        openTab('home');
+      }
+    }
+
+    async function syncAdminAuthUI() {
+      applyAdminVisibility();
+      if (!isTelegramAdmin()) return;
+      const { data: { session } } = await sb.auth.getSession();
+      const loggedIn = Boolean(session?.user);
+      document.getElementById('admin-login-panel').classList.toggle('hidden', loggedIn);
+      document.getElementById('admin-content').classList.toggle('hidden', !loggedIn);
+      if (loggedIn) renderAdminHomework();
+    }
+
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const statusEl = document.getElementById('login-status');
+      statusEl.classList.remove('error');
+      statusEl.textContent = 'Kirilmoqda...';
+
+      const email = document.getElementById('admin-email').value.trim();
+      const password = document.getElementById('admin-password').value;
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) {
+        statusEl.textContent = 'Login yoki parol xato.';
+        statusEl.classList.add('error');
+        return;
+      }
+      statusEl.textContent = '';
+      await syncAdminAuthUI();
+    });
+
+    async function adminLogout() {
+      await sb.auth.signOut();
+      await syncAdminAuthUI();
+    }
+
+    function openTab(tab) {
+      if (tab === 'admin' && !isTelegramAdmin()) tab = 'home';
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.getElementById('view-' + tab)?.classList.add('active');
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+
+      if (tab === 'books') renderBooks();
+      if (tab === 'homework') renderHomework();
+      if (tab === 'admin') syncAdminAuthUI();
+      updateCounts();
+    }
+
+    function openSection(name) {
+      alert(name.toUpperCase() + ' bo‘limi tayyorlanmoqda.');
+    }
+
+    function getDoneSet() {
+      try { return new Set(JSON.parse(localStorage.getItem(DONE_KEY) || '[]')); }
+      catch { return new Set(); }
+    }
+
+    function toggleDone(id) {
+      const s = getDoneSet();
+      if (s.has(id)) s.delete(id); else s.add(id);
+      localStorage.setItem(DONE_KEY, JSON.stringify([...s]));
+      renderHomework();
+    }
+
+    async function fetchBooks() {
+      const { data, error } = await sb.storage.from(BUCKET).list('', {
+        limit: 100,
+        sortBy: { column: 'created_at', order: 'desc' }
+      });
+      if (error) throw error;
+      return (data || [])
+        .filter(f => f.name && !f.name.startsWith('.'))
+        .map(f => ({
+          name: f.name,
+          size: f.metadata?.size || 0,
+          url: sb.storage.from(BUCKET).getPublicUrl(f.name).data.publicUrl
+        }));
+    }
+
+    async function renderBooks() {
+      const list = document.getElementById('books-list');
+      list.innerHTML = '<div class="muted">Yuklanmoqda...</div>';
+      try {
+        const books = await fetchBooks();
+        if (!books.length) {
+          list.innerHTML = '<div class="muted">Hali PDF kitob joylashtirilmagan.</div>';
+          return;
+        }
+        list.innerHTML = books.map(b => `
+          <div class="item">
+            <div>
+              <div style="font-weight:700;">${escapeHtml(b.name.replace(/^\d+_/, ''))}</div>
+              <div class="muted">${(b.size / (1024 * 1024)).toFixed(1)} MB</div>
+            </div>
+            <a class="btn" href="${b.url}" target="_blank" rel="noopener">Ochish</a>
+          </div>
+        `).join('');
+      } catch {
+        list.innerHTML = '<div class="muted error">Kitoblarni yuklab bo‘lmadi.</div>';
+      }
+    }
+
+    document.getElementById('book-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const statusEl = document.getElementById('book-status');
+      statusEl.classList.remove('error');
+
+      const title = document.getElementById('book-title').value.trim();
+      const file = document.getElementById('book-file').files[0];
+      if (!file) return;
+
+      const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+      if (!isPdf) {
+        statusEl.textContent = 'Faqat PDF fayl yuklash mumkin.';
+        statusEl.classList.add('error');
+        return;
+      }
+      if (file.size > MAX_PDF_BYTES) {
+        statusEl.textContent = 'Fayl 30 MB dan oshmasligi kerak.';
+        statusEl.classList.add('error');
+        return;
+      }
+
+      statusEl.textContent = 'Yuklanmoqda...';
+      const safeTitle = title.replace(/[^a-zA-Z0-9._-]/g, '_') || 'kitob';
+      const path = `${Date.now()}_${safeTitle}.pdf`;
+
+      const { error } = await sb.storage.from(BUCKET).upload(path, file, {
+        contentType: 'application/pdf',
+        upsert: false
+      });
+      if (error) {
+        statusEl.textContent = 'Yuklashda xatolik: ' + error.message;
+        statusEl.classList.add('error');
+        return;
+      }
+      e.target.reset();
+      statusEl.textContent = 'PDF kitob yuklandi.';
+      updateCounts();
+    });
+
+    async function fetchHomework() {
+      const { data, error } = await sb.from('homework')
+        .select('*')
+        .order('hw_date', { ascending: false })
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      return data || [];
+    }
+
+    async function renderHomework() {
+      const list = document.getElementById('hw-list');
+      list.innerHTML = '<div class="muted">Yuklanmoqda...</div>';
+      try {
+        const items = await fetchHomework();
+        const doneSet = getDoneSet();
+        if (!items.length) {
+          list.innerHTML = '<div class="muted">Hali uyga vazifa qo‘shilmagan.</div>';
+          return;
+        }
+        list.innerHTML = items.map(item => {
+          const isDone = doneSet.has(item.id);
+          return `
+            <div class="item">
+              <div>
+                <div class="${isDone ? 'done' : ''}" style="font-weight:700;">${escapeHtml(item.title)}</div>
+                <div class="muted">${escapeHtml(item.hw_date)}${item.description ? ' • ' + escapeHtml(item.description) : ''}</div>
+              </div>
+              <button class="btn secondary" type="button" onclick="toggleDone('${item.id}')">
+                ${isDone ? 'Qaytarish' : 'Bajarildi'}
+              </button>
+            </div>
+          `;
+        }).join('');
+      } catch {
+        list.innerHTML = '<div class="muted error">Vazifalarni yuklab bo‘lmadi.</div>';
+      }
+    }
+
+    document.getElementById('hw-date').value = new Date().toISOString().slice(0, 10);
+
+    document.getElementById('hw-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const statusEl = document.getElementById('hw-status');
+      statusEl.classList.remove('error');
+
+      const { error } = await sb.from('homework').insert({
+        hw_date: document.getElementById('hw-date').value,
+        title: document.getElementById('hw-title').value.trim(),
+        description: document.getElementById('hw-desc').value.trim()
+      });
+      if (error) {
+        statusEl.textContent = 'Saqlashda xatolik: ' + error.message;
+        statusEl.classList.add('error');
+        return;
+      }
+      document.getElementById('hw-title').value = '';
+      document.getElementById('hw-desc').value = '';
+      statusEl.textContent = 'Vazifa qo‘shildi.';
+      updateCounts();
+      renderAdminHomework();
+    });
+
+    async function renderAdminHomework() {
+      const box = document.getElementById('admin-hw-list');
+      try {
+        const items = await fetchHomework();
+        box.innerHTML = items.length ? items.map(item => `
+          <div class="item">
+            <div>
+              <div style="font-weight:700;">${escapeHtml(item.title)}</div>
+              <div class="muted">${escapeHtml(item.hw_date)}</div>
+            </div>
+            <button class="btn danger" type="button" onclick="deleteHomework('${item.id}')">O‘chirish</button>
+          </div>
+        `).join('') : '<div class="muted">Vazifalar yo‘q.</div>';
+      } catch {
+        box.innerHTML = '<div class="muted error">Ro‘yxatni olib bo‘lmadi.</div>';
+      }
+    }
+
+    async function deleteHomework(id) {
+      await sb.from('homework').delete().eq('id', id);
+      renderAdminHomework();
+      updateCounts();
+    }
+
+    async function updateCounts() {
+      try {
+        const [books, hw] = await Promise.all([fetchBooks(), fetchHomework()]);
+        document.getElementById('books-count-sub').textContent = books.length + ' ta PDF kitob';
+        document.getElementById('hw-count-sub').textContent = hw.length + ' ta vazifa';
+      } catch {
+        // Supabase hali ulanmagan bo'lsa jim o'tkaziladi
+      }
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    applyAdminVisibility();
+    updateCounts();
+  </script>
+</body>
+</html>
